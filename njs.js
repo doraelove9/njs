@@ -1,11 +1,12 @@
 /*!
- * NJS (Nihon/Next JS Cipher, DOM & File Utility) v1.1.0
+ * NJS (Nihon/Next JS Cipher, DOM & File Utility) v1.2.0
  * GitHub Pages Ready Library
  * - njs.code[level](text) / njs.code.lv<N>(text) / njs.code(level, text)
  * - njs.decode[level](encoded) / njs.decode.lv<N>(encoded) / njs.decode(level, encoded)
  * - njs.cerror(message, type)
- * - njs.new.HTML(tag, options) / njs.new.M.HTML(tag, options, parent)
+ * - njs.new.HTML(tagOrHtml, options) / njs.new.M.HTML(tagOrHtml, options, parent)
  * - njs.download(content, filename) / njs.download`file:"""...""":name.ext`
+ * - njs.link.open(url) / njs.link.nopen(url)
  */
 (function (globalScope) {
   "use strict";
@@ -300,20 +301,59 @@
     return Boolean(obj && typeof obj === "object" && typeof obj.appendChild === "function");
   }
 
-  function createHtmlElement(tagName, options) {
+  function normalizeHtmlSnippet(raw) {
+    let s = raw.trim();
+    if (!s.startsWith("<")) {
+      s = "<" + s;
+    }
+    if (!s.endsWith(">")) {
+      s = s + ">";
+    }
+    return s;
+  }
+
+  function createHtmlElement(tagOrHtml, options) {
     if (typeof document === "undefined" || typeof document.createElement !== "function") {
       cerror("njs.new.HTML はブラウザ環境（document がある環境）で使ってけろ！", "ReferenceError");
       return null;
     }
-    if (typeof tagName !== "string" || !tagName.trim()) {
-      cerror("要素名（例: 'div', 'button', 'p'）を文字列で渡してけろ！", "TypeError");
+    if (typeof tagOrHtml !== "string" || !tagOrHtml.trim()) {
+      cerror("要素名（例: 'div', '<p class=\"root\">lool</p>'）を文字列で渡してけろ！", "TypeError");
       return null;
     }
 
-    const el = document.createElement(tagName.trim());
+    const input = tagOrHtml.trim();
+    let el = null;
+
+    // If input looks like an HTML snippet (contains '<', '>', or spaces/attributes), parse via <template>
+    if (/[<>\s]/.test(input)) {
+      const htmlString = normalizeHtmlSnippet(input);
+      try {
+        const tpl = document.createElement("template");
+        tpl.innerHTML = htmlString;
+        el = tpl.content && tpl.content.firstElementChild ? tpl.content.firstElementChild : null;
+        if (!el) {
+          cerror(`HTMLの解析に失敗したべ: ${input}`, "SyntaxError");
+          return null;
+        }
+      } catch (e) {
+        cerror(`HTMLの作成に失敗したべ: ${e.message}`, e.name || "SyntaxError");
+        return null;
+      }
+    } else {
+      try {
+        el = document.createElement(input);
+      } catch (e) {
+        cerror(`要素名 '${input}' は作れねべ: ${e.message}`, e.name || "SyntaxError");
+        return null;
+      }
+    }
 
     if (typeof options === "string" || typeof options === "number") {
-      el.textContent = String(options);
+      // Only overwrite text if snippet didn't already include inner content, or options was explicitly passed
+      if (String(options).length > 0 && !/[<>]/.test(input)) {
+        el.textContent = String(options);
+      }
       return el;
     }
 
@@ -325,7 +365,9 @@
         if (val === undefined || val === null) continue;
 
         if (key === "text" || key === "textContent") {
-          el.textContent = String(val);
+          if (String(val).length > 0 || !/[<>]/.test(input)) {
+            el.textContent = String(val);
+          }
         } else if (key === "html" || key === "innerHTML") {
           el.innerHTML = String(val);
         } else if (key === "class" || key === "className") {
@@ -351,7 +393,7 @@
     return el;
   }
 
-  function createAndAppendHtmlElement(tagName, optionsOrParent, explicitParent) {
+  function createAndAppendHtmlElement(tagOrHtml, optionsOrParent, explicitParent) {
     let options = optionsOrParent;
     let targetParent = explicitParent;
 
@@ -362,7 +404,7 @@
       targetParent = optionsOrParent.parent;
     }
 
-    const el = createHtmlElement(tagName, options);
+    const el = createHtmlElement(tagOrHtml, options);
     if (!el) return null;
 
     if (!targetParent && typeof document !== "undefined") {
@@ -433,7 +475,6 @@
     let content = contentOrDsl;
     let targetName = filename;
 
-    // Support tagged template literal: njs.download`file:"""...""":name.ext`
     if (Array.isArray(contentOrDsl) && Object.prototype.hasOwnProperty.call(contentOrDsl, "raw")) {
       let combined = "";
       for (let i = 0; i < contentOrDsl.length; i++) {
@@ -492,13 +533,67 @@
   };
   downloadFile.parse = parseFileDSL;
 
+  // =========================================================================
+  // njs.link.open / njs.link.nopen
+  // =========================================================================
+  function validateLinkUrl(url) {
+    if (typeof url !== "string" || !url.trim()) {
+      cerror("njs.link には URL（例: 'https://example.com'）を渡してけろ！", "TypeError");
+      return null;
+    }
+    const trimmed = url.trim();
+    if (/^\s*javascript:/i.test(trimmed)) {
+      cerror("javascript: URL は危ねはんで開けねべ！", "SyntaxError");
+      return null;
+    }
+    return trimmed;
+  }
+
+  function openSameTab(url) {
+    const validUrl = validateLinkUrl(url);
+    if (!validUrl) return false;
+    if (typeof window === "undefined" || !window.location) {
+      cerror("njs.link.open はブラウザ環境で使ってけろ！", "ReferenceError");
+      return false;
+    }
+    window.location.href = validUrl;
+    return true;
+  }
+
+  function openNewTab(url) {
+    const validUrl = validateLinkUrl(url);
+    if (!validUrl) return false;
+    if (typeof window === "undefined") {
+      cerror("njs.link.nopen はブラウザ環境で使ってけろ！", "ReferenceError");
+      return false;
+    }
+    const win = typeof window.open === "function" ? window.open(validUrl, "_blank", "noopener,noreferrer") : null;
+    if (!win && typeof document !== "undefined" && typeof document.createElement === "function") {
+      const a = document.createElement("a");
+      a.href = validUrl;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.style.display = "none";
+      (document.body || document.documentElement).appendChild(a);
+      a.click();
+      a.remove();
+    }
+    return true;
+  }
+
+  const linkNamespace = {
+    open: openSameTab,
+    nopen: openNewTab
+  };
+
   const njs = {
-    version: "1.1.0",
+    version: "1.2.0",
     code: createLevelNamespace(encodeWithLevel),
     decode: createLevelNamespace(decodeWithLevel),
     cerror: cerror,
     new: newNamespace,
-    download: downloadFile
+    download: downloadFile,
+    link: linkNamespace
   };
 
   if (typeof module !== "undefined" && module.exports) {

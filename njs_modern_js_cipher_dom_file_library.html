@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NJS — Modern JS Cipher, DOM &amp; File Library</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #131a2a;
+      --border: #232d45;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --danger: #f87171;
+      --success: #34d399;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: radial-gradient(circle at top right, #172038, var(--bg) 60%);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+    }
+    header {
+      margin-bottom: 36px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+    h1 {
+      font-size: 2.4rem;
+      margin: 12px 0 8px;
+      background: linear-gradient(90deg, #fff, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle {
+      color: var(--muted);
+      margin: 0;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+    }
+    h2 {
+      font-size: 1.2rem;
+      margin: 0 0 14px;
+      color: #fff;
+    }
+    pre {
+      background: #070a12;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-size: 13px;
+      color: #cbd5e1;
+      margin: 0;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    input, textarea, select {
+      width: 100%;
+      background: #070a12;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+    }
+    textarea {
+      min-height: 86px;
+      resize: vertical;
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06101f;
+    }
+    .btn-secondary {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-success {
+      background: rgba(52, 211, 153, 0.18);
+      color: var(--success);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+    }
+    .btn-danger {
+      background: rgba(248, 113, 113, 0.16);
+      color: var(--danger);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+    }
+    .output {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #070a12;
+      border: 1px dashed var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      word-break: break-all;
+      min-height: 44px;
+    }
+    .dom-stage {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #070a12;
+      border: 1px solid var(--border);
+      min-height: 54px;
+    }
+    .note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">NJS v1.1.0 · GitHub Pages Ready</span>
+      <h1>NJS Library</h1>
+      <p class="subtitle">英数字暗号化・解読、超短いHTML生成、ファイルダウンロード &amp; エラー出力ライブラリ</p>
+    </header>
+
+    <section class="card">
+      <h2>1. GitHub Pages での読み込み方 &amp; チートシート</h2>
+      <pre><code>&lt;script src="https://doraelove9.github.io/njs/njs.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  // 暗号化・解読
+  const secret = njs.code[3]("こんにちはNJS!");
+  const plain  = njs.decode[3](secret);
+
+  // HTML生成（createElementより短い！）
+  const box = njs.new.HTML("div", { text: "まだappendしてないよ", class: "card" });
+  // Mがつくと最初からappendしてくれる！
+  njs.new.M.HTML("p", "最初から画面に追加されるよ！");
+
+  // ファイルをダウンロード
+  njs.download("console.log('Hello NJS!');", "hello.js");
+  // """...""" 形式のテンプレートリテラルにも対応！
+  njs.download`file:"""&lt;h1&gt;Hi!&lt;/h1&gt;""":sample.html`;
+
+  // コンソールエラー出力
+  njs.cerror("型が違うよ！", "TypeError");
+&lt;/script&gt;</code></pre>
+      <p class="note">※ JavaScript の文法上、識別子にスペースや数字始まりは使えないため、<code>njs.new.HTML("div")</code> / <code>njs.new.M.HTML("div")</code> / <code>njs.code[3]("...")</code> / <code>njs.download("中身", "名前.ext")</code> または <code>njs.download`file:"""中身""":名前.ext`</code> の形で書けます。</p>
+    </section>
+
+    <section class="card">
+      <h2>2. 暗号化 &amp; 解読 プレイグラウンド</h2>
+      <div class="grid">
+        <div>
+          <label for="levelInput">難しさの数字 (1〜1000)</label>
+          <input id="levelInput" type="number" min="1" max="1000" value="3" />
+        </div>
+      </div>
+      <div style="margin-top: 14px;">
+        <label for="plainInput">元の文字列 / 暗号化された英数字</label>
+        <textarea id="plainInput" placeholder="ここにテキストを入れてみて！">こんにちは NJS! 🚀</textarea>
+      </div>
+      <div class="row">
+        <button class="btn-primary" id="btnEncode">njs.code で暗号化</button>
+        <button class="btn-secondary" id="btnDecode">njs.decode で解読</button>
+      </div>
+      <div class="output" id="cipherOutput">ここに結果が出るよ</div>
+    </section>
+
+    <section class="card">
+      <h2>3. njs.new.HTML / njs.new.M.HTML テスト</h2>
+      <div class="grid">
+        <div>
+          <label for="tagInput">要素タグ (div, p, button など)</label>
+          <input id="tagInput" type="text" value="p" />
+        </div>
+        <div>
+          <label for="tagText">中身テキスト</label>
+          <input id="tagText" type="text" value="njs.new.M.HTML で追加された要素だよ！" />
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn-primary" id="btnNewM">njs.new.M.HTML で即append</button>
+        <button class="btn-secondary" id="btnClearStage">ステージをリセット</button>
+      </div>
+      <div class="dom-stage" id="domStage"></div>
+    </section>
+
+    <section class="card">
+      <h2>4. njs.download ファイルダウンロードテスト</h2>
+      <div class="grid">
+        <div>
+          <label for="dlFilename">ファイル名.拡張子</label>
+          <input id="dlFilename" type="text" value="sample.js" />
+        </div>
+      </div>
+      <div style="margin-top: 14px;">
+        <label for="dlContent">コードの中身</label>
+        <textarea id="dlContent">console.log("Downloaded from NJS!");</textarea>
+      </div>
+      <div class="row">
+        <button class="btn-success" id="btnDownload">njs.download でダウンロード</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>5. njs.cerror コンソール出力テスト</h2>
+      <div class="grid">
+        <div>
+          <label for="errMsg">エラー内容</label>
+          <input id="errMsg" type="text" value="変数の型が正しくないよ！" />
+        </div>
+        <div>
+          <label for="errType">エラー形式</label>
+          <select id="errType">
+            <option value="TypeError">TypeError</option>
+            <option value="ReferenceError">ReferenceError</option>
+            <option value="SyntaxError">SyntaxError</option>
+            <option value="RangeError">RangeError</option>
+            <option value="Error">Error</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn-danger" id="btnError">njs.cerror を実行（DevToolsのConsoleを確認）</button>
+      </div>
+      <div class="output" id="errorPreview">コンソール出力プレビュー</div>
+    </section>
+  </div>
+
+  <script src="./njs.js"></script>
+  <script>
+    const levelInput = document.getElementById("levelInput");
+    const plainInput = document.getElementById("plainInput");
+    const cipherOutput = document.getElementById("cipherOutput");
+    const tagInput = document.getElementById("tagInput");
+    const tagText = document.getElementById("tagText");
+    const domStage = document.getElementById("domStage");
+    const dlFilename = document.getElementById("dlFilename");
+    const dlContent = document.getElementById("dlContent");
+    const errMsg = document.getElementById("errMsg");
+    const errType = document.getElementById("errType");
+    const errorPreview = document.getElementById("errorPreview");
+
+    document.getElementById("btnEncode").addEventListener("click", () => {
+      if (typeof njs === "undefined") return;
+      const res = njs.code[Number(levelInput.value)](plainInput.value);
+      if (res !== null) {
+        cipherOutput.textContent = res;
+        plainInput.value = res;
+      } else {
+        cipherOutput.textContent = "エラーが出たみたい（Console を確認してね）";
+      }
+    });
+
+    document.getElementById("btnDecode").addEventListener("click", () => {
+      if (typeof njs === "undefined") return;
+      const res = njs.decode[Number(levelInput.value)](plainInput.value);
+      if (res !== null) {
+        cipherOutput.textContent = res;
+        plainInput.value = res;
+      } else {
+        cipherOutput.textContent = "解読失敗！（難しさの数字が違うか、暗号文が壊れています）";
+      }
+    });
+
+    document.getElementById("btnNewM").addEventListener("click", () => {
+      if (typeof njs === "undefined") return;
+      njs.new.M.HTML(tagInput.value, {
+        text: tagText.value,
+        style: { margin: "4px 0", color: "#38bdf8" }
+      }, domStage);
+    });
+
+    document.getElementById("btnClearStage").addEventListener("click", () => {
+      domStage.innerHTML = "";
+    });
+
+    document.getElementById("btnDownload").addEventListener("click", () => {
+      if (typeof njs === "undefined") return;
+      njs.download(dlContent.value, dlFilename.value);
+    });
+
+    document.getElementById("btnError").addEventListener("click", () => {
+      if (typeof njs === "undefined") return;
+      const err = njs.cerror(errMsg.value, errType.value);
+      errorPreview.textContent = `[NJS ${err.name}] ${err.message}`;
+    });
+  </script>
+</body>
+</html>

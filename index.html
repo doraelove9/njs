@@ -171,7 +171,7 @@
 <body>
   <div class="container">
     <header>
-      <span class="badge">NJS v1.1.0 · GitHub Pages Ready</span>
+      <span class="badge">NJS v1.2.0 · GitHub Pages Ready</span>
       <h1>NJS Library</h1>
       <p class="subtitle">英数字暗号化・解読、超短いHTML生成、ファイルダウンロード &amp; エラー出力ライブラリ</p>
     </header>
@@ -184,15 +184,17 @@
   const secret = njs.code[3]("こんにちはNJS!");
   const plain  = njs.decode[3](secret);
 
-  // HTML生成（createElementより短い！）
+  // HTML生成（タグ名だけでも、HTML文字列そのままでもOK！）
   const box = njs.new.HTML("div", { text: "まだappendしてないよ", class: "card" });
-  // Mがつくと最初からappendしてくれる！
-  njs.new.M.HTML("p", "最初から画面に追加されるよ！");
+  njs.new.M.HTML('&lt;p class="root"&gt;lool&lt;/p&gt;'); // Mがつくと最初からappend！
 
   // ファイルをダウンロード
   njs.download("console.log('Hello NJS!');", "hello.js");
-  // """...""" 形式のテンプレートリテラルにも対応！
   njs.download`file:"""&lt;h1&gt;Hi!&lt;/h1&gt;""":sample.html`;
+
+  // リンクを開く（open: 同じページ / nopen: 新しいタブ）
+  njs.link.nopen("https://github.com/doraelove9");
+  njs.link.open("https://doraelove9.github.io/njs/");
 
   // コンソールエラー出力
   njs.cerror("型が違うよ！", "TypeError");
@@ -223,11 +225,11 @@
       <h2>3. njs.new.HTML / njs.new.M.HTML テスト</h2>
       <div class="grid">
         <div>
-          <label for="tagInput">要素タグ (div, p, button など)</label>
+          <label for="tagInput">要素タグ または HTML文字列 (例: p / &lt;p class="root"&gt;lool&lt;/p&gt;)</label>
           <input id="tagInput" type="text" value="p" />
         </div>
         <div>
-          <label for="tagText">中身テキスト</label>
+          <label for="tagText">中身テキスト（タグ名だけ書いた時に適用）</label>
           <input id="tagText" type="text" value="njs.new.M.HTML で追加された要素だよ！" />
         </div>
       </div>
@@ -278,6 +280,20 @@
       </div>
       <div class="output" id="errorPreview">コンソール出力プレビュー</div>
     </section>
+
+    <section class="card">
+      <h2>6. njs.link.open / njs.link.nopen リンク遷移テスト</h2>
+      <div class="grid">
+        <div>
+          <label for="linkUrl">移動先 URL</label>
+          <input id="linkUrl" type="url" value="https://github.com/doraelove9" />
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn-primary" id="btnLinkNopen">njs.link.nopen（新しいタブで開く）</button>
+        <button class="btn-secondary" id="btnLinkOpen">njs.link.open（このページで移動）</button>
+      </div>
+    </section>
   </div>
 
   <script src="./njs.js"></script>
@@ -318,10 +334,12 @@
 
     document.getElementById("btnNewM").addEventListener("click", () => {
       if (typeof njs === "undefined") return;
-      njs.new.M.HTML(tagInput.value, {
-        text: tagText.value,
-        style: { margin: "4px 0", color: "#38bdf8" }
-      }, domStage);
+      const raw = tagInput.value.trim();
+      const isHtmlSnippet = /[<>\s]/.test(raw);
+      const opts = isHtmlSnippet
+        ? { style: { margin: "4px 0", color: "#38bdf8" } }
+        : { text: tagText.value, style: { margin: "4px 0", color: "#38bdf8" } };
+      njs.new.M.HTML(raw, opts, domStage);
     });
 
     document.getElementById("btnClearStage").addEventListener("click", () => {
@@ -337,6 +355,16 @@
       if (typeof njs === "undefined") return;
       const err = njs.cerror(errMsg.value, errType.value);
       errorPreview.textContent = `[NJS ${err.name}] ${err.message}`;
+    });
+
+    const linkUrl = document.getElementById("linkUrl");
+    document.getElementById("btnLinkNopen").addEventListener("click", () => {
+      if (typeof njs === "undefined") return;
+      njs.link.nopen(linkUrl.value);
+    });
+    document.getElementById("btnLinkOpen").addEventListener("click", () => {
+      if (typeof njs === "undefined") return;
+      njs.link.open(linkUrl.value);
     });
   </script>
 </body>
